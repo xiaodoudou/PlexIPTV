@@ -4,6 +4,11 @@
 current work in progress:
  - investigating why buffer is failing on some specific IPTV vendor
 
+1.6.3:
+ - security fixes in dependencies: body-parser and qs under express, and
+   undici in the build tooling. No change in behaviour
+ - the binaries are built on Node 26.12.1, up from 26.5.1
+
 1.6.2:
  - a docker-compose.yml to copy, and the Docker page (also the Docker Hub
    page) now starts with it. It sets PUID and PGID, TZ for the times in the
