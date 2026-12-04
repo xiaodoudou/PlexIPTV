@@ -4,6 +4,12 @@
 current work in progress:
  - investigating why buffer is failing on some specific IPTV vendor
 
+1.6.4:
+ - security fixes in dependencies: tar, minimatch and cross-spawn in the
+   build and lint tooling. Express moves to 5, with no change in behaviour
+ - q and stack-trace are no longer dependencies
+ - the binaries are built on Node 26.13.1, up from 26.12.1
+
 1.6.3:
  - security fixes in dependencies: body-parser and qs under express, and
    undici in the build tooling. No change in behaviour
