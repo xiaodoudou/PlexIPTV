@@ -45,17 +45,13 @@
   },
   "overrides": {
     "eslint": {
-      "minimatch": "^11.0.10",
-      "cross-spawn": "^8.0.0"
+      "minimatch": "^11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.10"
     },
     "@yao-pkg/pkg": {
       "tar": "^8.1.2"
-    },
-    "npm-run-all2": {
-      "cross-spawn": "^8.0.0"
     }
   }
 }
