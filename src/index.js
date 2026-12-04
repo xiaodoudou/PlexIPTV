@@ -6,7 +6,6 @@ args
   .option('settings', 'Path of the configuration file', process.env.PLEXIPTV_SETTINGS || path.join(process.cwd(), 'settings.json'))
 
 const express = require('express')
-const Q = require('q')
 const fs = require('fs')
 const Preloader = require('./stream/preloader')
 const DVR = require('./device/dvr')
@@ -107,20 +106,23 @@ class Server {
         Logger.error('Failed to get locale playlist:', error)
         process.exit(1)
       })
+    }).catch((error) => {
+      Logger.error('Could not start:', error)
+      process.exit(1)
     })
   }
 
   readPlaylist () {
-    const deferred = Q.defer()
-    fs.readFile(this.settings.m3u8.local, 'utf8', (error, body) => {
-      if (error) {
-        deferred.reject(error)
-      } else {
+    return new Promise((resolve, reject) => {
+      fs.readFile(this.settings.m3u8.local, 'utf8', (error, body) => {
+        if (error) {
+          reject(error)
+          return
+        }
         Logger.warn('Will use local file...')
-        deferred.resolve(body)
-      }
+        resolve(body)
+      })
     })
-    return deferred.promise
   }
 
   /**
@@ -131,22 +133,18 @@ class Server {
    * saved on the last successful run.
    */
   pullSources () {
-    const deferred = Q.defer()
     const names = Sources.describeSources(this.settings).map((source, index) => Sources.describe(source, index))
     Logger.info(`Loading ${names.length} source${names.length === 1 ? '' : 's'}: ${names.join(', ')}`)
 
-    Sources.loadAll(this.settings, {
+    return Sources.loadAll(this.settings, {
       allowPrivateNetwork: Boolean(this.settings.allowPrivateNetwork)
-    }).then((result) => {
-      this.savePlaylist(result.body, deferred)
-    }).catch((error) => {
+    }).then((result) => this.savePlaylist(result.body), (error) => {
       Logger.error(`Could not load any source: ${error.message}`)
-      this.readPlaylist().then((cached) => {
+      return this.readPlaylist().then((cached) => {
         Logger.warn('Falling back to the last playlist saved to disk.')
-        deferred.resolve(cached)
-      }).catch(() => deferred.reject(error))
+        return cached
+      }, () => { throw error })
     })
-    return deferred.promise
   }
 
   /**
@@ -154,19 +152,21 @@ class Server {
    * to it. It mirrors the providers' catalogues, credentials and all, so it is
    * written owner-only.
    */
-  savePlaylist (body, deferred) {
-    fs.writeFile(this.settings.m3u8.local, body, { encoding: 'utf8', mode: PLAYLIST_FILE_MODE }, (error) => {
-      if (error) {
-        deferred.reject(error)
-        return
-      }
-      try {
-        fs.chmodSync(this.settings.m3u8.local, PLAYLIST_FILE_MODE)
-      } catch (chmodError) {
-        Logger.warn(`Could not restrict permissions on ${this.settings.m3u8.local}: ${chmodError.message}`)
-      }
-      Logger.info(`Successfully saved playlist to: ${this.settings.m3u8.local}`)
-      deferred.resolve(body)
+  savePlaylist (body) {
+    return new Promise((resolve, reject) => {
+      fs.writeFile(this.settings.m3u8.local, body, { encoding: 'utf8', mode: PLAYLIST_FILE_MODE }, (error) => {
+        if (error) {
+          reject(error)
+          return
+        }
+        try {
+          fs.chmodSync(this.settings.m3u8.local, PLAYLIST_FILE_MODE)
+        } catch (chmodError) {
+          Logger.warn(`Could not restrict permissions on ${this.settings.m3u8.local}: ${chmodError.message}`)
+        }
+        Logger.info(`Successfully saved playlist to: ${this.settings.m3u8.local}`)
+        resolve(body)
+      })
     })
   }
 
