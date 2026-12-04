@@ -33,24 +33,31 @@
     "args": "^5.0.3",
     "colors": "1.4.0",
     "debug": "^4.4.3",
-    "express": "^4.22.3",
+    "express": "^5.3.0",
     "log-rotate": "^0.2.8",
     "md5": "^2.3.0",
     "q": "^1.5.1",
     "stack-trace": "0.0.10"
   },
   "devDependencies": {
-    "@yao-pkg/pkg": "^6.22.0",
-    "eslint": "^10.14.0",
+    "@yao-pkg/pkg": "^6.26.1",
+    "eslint": "^10.16.0",
     "neostandard": "^0.14.1",
-    "npm-run-all2": "^9.0.3"
+    "npm-run-all2": "^9.1.0"
   },
   "overrides": {
     "eslint": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10",
+      "cross-spawn": "^8.0.0"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10"
+    },
+    "@yao-pkg/pkg": {
+      "tar": "^8.1.2"
+    },
+    "npm-run-all2": {
+      "cross-spawn": "^8.0.0"
     }
   }
 }
