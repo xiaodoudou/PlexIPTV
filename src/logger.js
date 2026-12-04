@@ -4,11 +4,13 @@ if (process.env.DEBUG === undefined || process.env.DEBUG === '') {
 }
 const colors = require('colors')
 const createDebug = require('debug')
+// debug reads DEBUG once, when first required, and express 5 shares this copy
+// and may load it before the default above is set.
+createDebug.enable(process.env.DEBUG)
 const fs = require('fs')
 const mainDirectory = process.cwd()
 const path = require('path')
 const rotate = require('log-rotate')
-const stackTrace = require('stack-trace')
 const util = require('util')
 const args = require('args')
 // args.parse throws when it cannot derive a program name (embedded use,
@@ -68,6 +70,22 @@ function scrubSecrets (text) {
 // only rather than inheriting a world readable default.
 const LOG_FILE_MODE = 0o600
 
+// V8 call sites of the caller and up, without the frame of callSites itself.
+function callSites () {
+  const previousLimit = Error.stackTraceLimit
+  const previousPrepare = Error.prepareStackTrace
+  const holder = {}
+  try {
+    Error.stackTraceLimit = Infinity
+    Error.prepareStackTrace = (_, sites) => sites
+    Error.captureStackTrace(holder, callSites)
+    return holder.stack
+  } finally {
+    Error.prepareStackTrace = previousPrepare
+    Error.stackTraceLimit = previousLimit
+  }
+}
+
 function pad (value, length) {
   return String(value).padStart(length, '0')
 }
@@ -75,7 +93,7 @@ function pad (value, length) {
 class Logger {
   constructor () {
     // Declares
-    const trace = stackTrace.get()
+    const trace = callSites()
     trace.splice(0, 1)
     const callerFile = trace[0].getFileName()
     const filename = path.basename(callerFile, path.extname(callerFile)).replace(`${mainDirectory}${path.sep}`, '')
@@ -187,7 +205,7 @@ class Logger {
   }
 
   template (logLevel, data) {
-    const trace = stackTrace.get()
+    const trace = callSites()
     trace.splice(0, 2)
     let methodName = ''
     for (const item of trace) {

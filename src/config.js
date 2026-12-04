@@ -1,7 +1,6 @@
 const fs = require('fs')
 const path = require('path')
 const template = require('../template.json')
-const Q = require('q')
 const Logger = new (require('./logger'))()
 const args = require('args')
 let flags = {}
@@ -29,62 +28,55 @@ class Config {
 
   init () {
     Logger.verbose('Getting settings...')
-    const deferred = Q.defer()
-    Q.fcall(this.readSettings)
+    return this.readSettings()
       .then(this.mergeWriteSettings)
       .then((settings) => {
         Logger.verbose('Has resolve settings')
-        deferred.resolve(settings)
+        return settings
       })
       .catch(error => {
         Logger.error('Error happen during setting pulling:', error)
         process.exit(1)
       })
-    return deferred.promise
   }
 
   readSettings () {
-    const deferred = Q.defer()
     Logger.verbose('Reading file...')
-    fs.readFile(this.filename, 'utf8', (error, data) => {
-      if (error) {
-        if (error && error.code === 'ENOENT') {
-          Logger.verbose("Didn't found file, injecting template...")
-          deferred.resolve(template)
-        } else {
-          Logger.verbose('Error happen', error)
-          deferred.reject(error)
+    return new Promise((resolve, reject) => {
+      fs.readFile(this.filename, 'utf8', (error, data) => {
+        if (error) {
+          if (error.code === 'ENOENT') {
+            Logger.verbose("Didn't found file, injecting template...")
+            resolve(template)
+          } else {
+            Logger.verbose('Error happen', error)
+            reject(error)
+          }
+          return
         }
-      } else {
         Logger.verbose('Found file...')
         try {
-          const settings = JSON.parse(data)
-          deferred.resolve(settings)
+          resolve(JSON.parse(data))
         } catch (error) {
-          deferred.reject(error)
+          reject(error)
         }
-      }
+      })
     })
-    return deferred.promise
   }
 
   mergeWriteSettings (userSettings) {
-    const deferred = Q.defer()
-    // Object.assign copies own enumerable properties only, so a "__proto__" key
-    // in the settings file lands as a plain property instead of walking up the
-    // prototype chain the way a deep merge would.
-    const settings = Object.assign({}, template, userSettings)
-    const json = JSON.stringify(settings, null, 2)
-    try {
+    return new Promise((resolve, reject) => {
+      // Object.assign copies own enumerable properties only, so a "__proto__" key
+      // in the settings file lands as a plain property instead of walking up the
+      // prototype chain the way a deep merge would.
+      const settings = Object.assign({}, template, userSettings)
+      const json = JSON.stringify(settings, null, 2)
       fs.mkdirSync(path.dirname(this.filename), { recursive: true })
-    } catch (error) {
-      deferred.reject(error)
-      return deferred.promise
-    }
-    fs.writeFile(this.filename, json, { encoding: 'utf8', mode: SETTINGS_FILE_MODE }, (error) => {
-      if (error) {
-        deferred.reject(error)
-      } else {
+      fs.writeFile(this.filename, json, { encoding: 'utf8', mode: SETTINGS_FILE_MODE }, (error) => {
+        if (error) {
+          reject(error)
+          return
+        }
         // writeFile only applies mode when it creates the file, so an existing
         // file keeps whatever permissions it had. Tighten it explicitly.
         try {
@@ -92,10 +84,9 @@ class Config {
         } catch (chmodError) {
           Logger.warn(`Could not restrict permissions on ${this.filename}: ${chmodError.message}`)
         }
-        deferred.resolve(settings)
-      }
+        resolve(settings)
+      })
     })
-    return deferred.promise
   }
 }
 
