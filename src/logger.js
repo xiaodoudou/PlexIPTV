@@ -4,6 +4,9 @@ if (process.env.DEBUG === undefined || process.env.DEBUG === '') {
 }
 const colors = require('colors')
 const createDebug = require('debug')
+// debug reads DEBUG once, when first required, and express 5 shares this copy
+// and may load it before the default above is set.
+createDebug.enable(process.env.DEBUG)
 const fs = require('fs')
 const mainDirectory = process.cwd()
 const path = require('path')
